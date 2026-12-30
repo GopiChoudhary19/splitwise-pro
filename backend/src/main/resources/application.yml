@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: splitwise-pro
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/splitwise}
+    username: ${DB_USERNAME:splitwise}
+    password: ${DB_PASSWORD:splitwise}
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      connect-timeout: 2s
+      timeout: 2s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        default_batch_fetch_size: 100
+        jdbc:
+          time_zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+app:
+  jwt:
+    # At least 32 bytes. When empty, a random key is generated on every start (development only).
+    secret: ${JWT_SECRET:}
+    access-token-ttl: 15m
+  refresh-token:
+    ttl: 14d
+    # Set to true whenever the site is served over HTTPS.
+    secure-cookie: ${COOKIE_SECURE:false}
+  reminders:
+    # Mondays at 09:00
+    cron: ${REMINDER_CRON:0 0 9 * * MON}
