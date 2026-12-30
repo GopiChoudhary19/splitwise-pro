@@ -92,7 +92,7 @@ export default function ExpensesPage() {
         {expenses.data && (
           <>
             <ExpenseList expenses={expenses.data.items} showGroup />
-            <Pager page={page} totalPages={expenses.data.totalPages} onChange={setPage} />
+            <Pager page={expenses.data.page} totalPages={expenses.data.totalPages} onChange={setPage} />
           </>
         )}
       </Card>

@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, refreshSession, setAccessToken, setSessionLostHandler, type Session } from "./api";
+import { api, refreshSession, setSession, setSessionReplacedHandler, type Session } from "./api";
 import type { Me } from "./types";
 
 type AuthState =
@@ -25,30 +25,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: "loading" });
 
-  const restore = useCallback(() => {
-    refreshSession().then(
-      (session) => setState(session ? { status: "signedIn", user: session.user } : { status: "signedOut" }),
-      () => setState({ status: "unreachable" }),
-    );
-  }, []);
+  /** Switches to this session, or to signed out, and forgets everything loaded for the previous user. */
+  const start = useCallback(
+    (session: Session | null) => {
+      setSession(session);
+      queryClient.clear();
+      setState(session ? { status: "signedIn", user: session.user } : { status: "signedOut" });
+    },
+    [queryClient],
+  );
 
-  const clear = useCallback(() => {
-    setAccessToken(null);
-    queryClient.clear();
-    setState({ status: "signedOut" });
-  }, [queryClient]);
+  const restore = useCallback(() => {
+    refreshSession().then(start, () => setState({ status: "unreachable" }));
+  }, [start]);
 
   useEffect(() => {
-    setSessionLostHandler(clear);
+    setSessionReplacedHandler(start);
     restore();
-  }, [clear, restore]);
+  }, [start, restore]);
 
   const auth = useMemo<Auth>(() => {
-    const start = (session: Session) => {
-      setAccessToken(session.accessToken);
-      queryClient.clear();
-      setState({ status: "signedIn", user: session.user });
-    };
     return {
       state,
       signIn: async (email, password) => start(await api.post<Session>("/api/auth/login", { email, password })),
@@ -56,14 +52,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         start(await api.post<Session>("/api/auth/register", { name, email, password })),
       signOut: async () => {
         await api.post("/api/auth/logout");
-        clear();
+        start(null);
       },
       retry: () => {
         setState({ status: "loading" });
         restore();
       },
     };
-  }, [state, queryClient, clear, restore]);
+  }, [state, start, restore]);
 
   return <AuthContext value={auth}>{children}</AuthContext>;
 }

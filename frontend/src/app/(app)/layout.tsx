@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
@@ -38,12 +38,14 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </main>
     );
   }
-  return <Shell>{children}</Shell>;
+  // A different user gets fresh screens, with nothing left over from the previous one.
+  return <Shell key={state.user.id}>{children}</Shell>;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
   const me = useMe();
   const { signOut } = useAuth();
+  const leave = useMutation({ mutationFn: signOut });
   const pathname = usePathname();
   const inbox = useQuery({
     queryKey: ["notifications"],
@@ -83,12 +85,15 @@ function Shell({ children }: { children: React.ReactNode }) {
         <div className="flex min-w-0 items-center gap-2 md:flex-col md:items-stretch md:px-3">
           <p className="truncate text-sm font-medium">{me.name}</p>
           <p className="hidden truncate text-xs text-muted md:block">{me.email}</p>
-          <Button variant="secondary" small onClick={() => void signOut().catch(() => {})}>
+          <Button variant="secondary" small disabled={leave.isPending} onClick={() => leave.mutate()}>
             Sign out
           </Button>
         </div>
       </aside>
-      <main className="min-w-0 px-4 pt-6 pb-24 md:px-0 md:py-8">{children}</main>
+      <main className="min-w-0 px-4 pt-6 pb-24 md:px-0 md:py-8">
+        <ErrorNote error={leave.error} />
+        {children}
+      </main>
     </div>
   );
 }

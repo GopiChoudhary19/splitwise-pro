@@ -47,7 +47,9 @@ public class AnalyticsService {
                 : currencies.isEmpty() ? DEFAULT_CURRENCY : currencies.getFirst();
         return cache.get(userId, currency + ":" + month,
                 () -> new SpendingReport(currency, currencies, month.toString(), months(userId, currency, month),
-                        categories(userId, currency, month), groups(userId, currency, month)));
+                        categories(userId, currency, month), groups(userId, currency, month)))
+                // Joining a group can add a currency without changing any spending, so this list is never cached.
+                .withCurrencies(currencies);
     }
 
     /** Currencies of the user's groups and past expenses, most used first. */

@@ -1,6 +1,7 @@
 package com.splitwisepro.common;
 
 import java.math.BigDecimal;
+import java.util.Locale;
 
 public final class Money {
 
@@ -8,6 +9,6 @@ public final class Money {
     }
 
     public static String format(String currency, BigDecimal amount) {
-        return "%s %,.2f".formatted(currency, amount);
+        return String.format(Locale.ENGLISH, "%s %,.2f", currency, amount);
     }
 }

@@ -35,6 +35,13 @@ export function MembersCard({
     },
   );
   const cancel = useChange((invite: SentInvite) => api.delete(`/api/groups/${group.id}/invites/${invite.id}`));
+  const resend = useChange(async (invite: SentInvite) => {
+    const { emailSent } = await api.post<{ emailSent: boolean }>(
+      `/api/groups/${group.id}/invites/${invite.id}/resend`,
+    );
+    if (!emailSent) throw new Error(`Couldn’t email ${invite.email}. Try again later, or tell them yourself.`);
+    return invite;
+  });
   const largest = Math.max(...group.members.map((member) => Math.abs(member.balance)));
   const leaving = removing?.id === me.id;
 
@@ -80,25 +87,38 @@ export function MembersCard({
           </li>
         ))}
         {invites.data?.map((invite) => (
-          <li key={invite.id} className="flex items-center justify-between gap-3 text-sm">
-            <div className="min-w-0">
-              <p className="truncate">{invite.email}</p>
-              <p className="text-xs text-muted">Invited, not joined yet</p>
+          <li key={invite.id} className="text-sm">
+            <div>
+              <p className="wrap-anywhere">{invite.email}</p>
+              <p className="text-xs text-muted">
+                {resend.isSuccess && resend.data.id === invite.id ? "Email sent again" : "Invited, not joined yet"}
+              </p>
             </div>
-            <Button
-              small
-              variant="quiet"
-              aria-label={`Cancel invite for ${invite.email}`}
-              disabled={cancel.isPending}
-              onClick={() => cancel.mutate(invite)}
-            >
-              Cancel
-            </Button>
+            <div className="-ml-3 mt-1 flex">
+              <Button
+                small
+                variant="quiet"
+                aria-label={`Resend email to ${invite.email}`}
+                disabled={resend.isPending}
+                onClick={() => resend.mutate(invite)}
+              >
+                Resend email
+              </Button>
+              <Button
+                small
+                variant="quiet"
+                aria-label={`Cancel invite for ${invite.email}`}
+                disabled={cancel.isPending}
+                onClick={() => cancel.mutate(invite)}
+              >
+                Cancel
+              </Button>
+            </div>
           </li>
         ))}
       </ul>
       <div className="mt-3">
-        <ErrorNote error={cancel.error ?? invites.error} />
+        <ErrorNote error={cancel.error ?? resend.error ?? invites.error} />
       </div>
       {removing && (
         <ConfirmDialog

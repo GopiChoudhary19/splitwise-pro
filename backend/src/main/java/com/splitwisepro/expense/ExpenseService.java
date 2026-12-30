@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -103,8 +104,12 @@ public class ExpenseService {
             return new PageView<>(List.of(), 0, 0, 0);
         }
         Sort newestFirst = Sort.by(Sort.Direction.DESC, "expenseDate", "createdAt", "id");
-        Page<Expense> found = expenses.findAll(matching(groupIds, filter),
-                PageRequest.of(Math.max(page, 0), PAGE_SIZE, newestFirst));
+        PageRequest wanted = PageRequest.of(Math.max(page, 0), PAGE_SIZE, newestFirst);
+        Page<Expense> found = expenses.findAll(matching(groupIds, filter), wanted);
+        if (found.isEmpty() && found.getTotalPages() > 0) {
+            // The page is gone, for example because its last expense was just deleted: show the last one there is.
+            found = expenses.findAll(matching(groupIds, filter), wanted.withPage(found.getTotalPages() - 1));
+        }
         return new PageView<>(toViews(found.getContent(), userId), found.getNumber(), found.getTotalPages(),
                 found.getTotalElements());
     }
@@ -122,7 +127,7 @@ public class ExpenseService {
             conditions.add((root, query, cb) -> cb.lessThanOrEqualTo(root.get("expenseDate"), filter.to()));
         }
         if (filter.text() != null && !filter.text().isBlank()) {
-            String literal = filter.text().strip().toLowerCase()
+            String literal = filter.text().strip().toLowerCase(Locale.ROOT)
                     .replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
             conditions.add((root, query, cb) ->
                     cb.like(cb.lower(root.get("description")), "%" + literal + "%", '\\'));

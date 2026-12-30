@@ -115,6 +115,16 @@ class ExpenseApiTest extends ApiTest {
         get(eve, "/api/expenses?groupId=" + groupId).andExpect(jsonPath("$.totalItems").value(0));
     }
 
+    @Test
+    void askingForAPageThatNoLongerExistsReturnsTheLastOne() throws Exception {
+        TestUser asha = register("Asha");
+        String groupId = createGroup(asha);
+        addExpense(asha, groupId, equalExpense("Dinner", "10", asha, asha));
+        get(asha, "/api/expenses?page=1")
+                .andExpect(jsonPath("$.items.length()").value(1))
+                .andExpect(jsonPath("$.page").value(0));
+    }
+
     private static String exact(TestUser payer, TestUser other, String amount, String payerShare, String otherShare) {
         return """
                 {"description": "Hotel", "category": "TRAVEL", "amount": %s, "paidBy": "%s", "splitType": "EXACT",

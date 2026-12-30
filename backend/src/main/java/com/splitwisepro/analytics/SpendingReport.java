@@ -11,6 +11,10 @@ import java.util.UUID;
 public record SpendingReport(String currency, List<String> currencies, String month, List<Month> months,
         List<Category> categories, List<Group> groups) {
 
+    SpendingReport withCurrencies(List<String> currencies) {
+        return new SpendingReport(currency, currencies, month, months, categories, groups);
+    }
+
     /** month is formatted as yyyy-MM */
     public record Month(String month, BigDecimal spent, BigDecimal paid) {
     }

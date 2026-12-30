@@ -16,24 +16,25 @@ export type Session = { accessToken: string; user: Me };
 // Kept in memory only, never in localStorage, so injected scripts can't pick it up from storage. After a page load the
 // httpOnly refresh cookie is exchanged for a new one.
 let accessToken: string | null = null;
-let onSessionLost: () => void = () => {};
+let userId: string | null = null;
+let onSessionReplaced: (session: Session | null) => void = () => {};
 let refreshing: Promise<Session | null> | null = null;
 
-export function setAccessToken(token: string | null) {
-  accessToken = token;
+export function setSession(session: Session | null) {
+  accessToken = session?.accessToken ?? null;
+  userId = session?.user.id ?? null;
 }
 
-export function setSessionLostHandler(handler: () => void) {
-  onSessionLost = handler;
+/** Called with null when the session has ended, or with a new session when another tab signed in as someone else. */
+export function setSessionReplacedHandler(handler: (session: Session | null) => void) {
+  onSessionReplaced = handler;
 }
 
 /** Resolves to null when there is no valid session. Simultaneous callers share one request. */
 export function refreshSession(): Promise<Session | null> {
   refreshing ??= (async () => {
     try {
-      const session = await send<Session>("POST", "/api/auth/refresh");
-      accessToken = session.accessToken;
-      return session;
+      return await send<Session>("POST", "/api/auth/refresh");
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return null;
       throw error;
@@ -76,10 +77,14 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
   } catch (error) {
     const expired = error instanceof ApiError && error.status === 401 && !path.startsWith("/api/auth/");
     if (!expired) throw error;
-    if (!(await refreshSession())) {
-      onSessionLost();
+    const before = userId;
+    const session = await refreshSession();
+    if (session?.user.id !== before) {
+      // The browser's tabs share one sign-in. Never repeat this user's request as somebody else.
+      onSessionReplaced(session);
       throw error;
     }
+    setSession(session);
     return send<T>(method, path, body);
   }
 }

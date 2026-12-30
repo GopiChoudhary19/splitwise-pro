@@ -74,7 +74,7 @@ public abstract class ApiTest {
 
     protected String invite(TestUser from, String groupId, String email) throws Exception {
         return read(post(from, "/api/groups/" + groupId + "/invites", """
-                {"email": "%s"}""".formatted(email)).andExpect(status().isCreated()), "$.id");
+                {"email": "%s"}""".formatted(email)).andExpect(status().isCreated()), "$.invite.id");
     }
 
     protected ResultActions get(TestUser user, String path) throws Exception {

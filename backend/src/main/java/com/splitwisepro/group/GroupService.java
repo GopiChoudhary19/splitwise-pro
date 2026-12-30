@@ -8,11 +8,13 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.splitwisepro.balance.BalanceService;
 import com.splitwisepro.balance.DebtSimplifier;
+import com.splitwisepro.balance.LedgerChanged;
 import com.splitwisepro.common.ApiException;
 import com.splitwisepro.group.GroupViews.Debt;
 import com.splitwisepro.group.GroupViews.GroupDetail;
@@ -35,15 +37,18 @@ public class GroupService {
     private final BalanceService balances;
     private final UserRepository users;
     private final NotificationService notifications;
+    private final ApplicationEventPublisher events;
 
     public GroupService(ExpenseGroupRepository groups, GroupMemberRepository members, GroupAccess access,
-            BalanceService balances, UserRepository users, NotificationService notifications) {
+            BalanceService balances, UserRepository users, NotificationService notifications,
+            ApplicationEventPublisher events) {
         this.groups = groups;
         this.members = members;
         this.access = access;
         this.balances = balances;
         this.users = users;
         this.notifications = notifications;
+        this.events = events;
     }
 
     @Transactional
@@ -58,6 +63,7 @@ public class GroupService {
         GroupAccess.Access current = access.write(groupId, userId);
         requireAdmin(current.member());
         current.group().rename(name, description);
+        events.publishEvent(new LedgerChanged(access.memberIds(groupId)));
     }
 
     @Transactional(readOnly = true)

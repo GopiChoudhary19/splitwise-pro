@@ -77,7 +77,7 @@ export default function GroupPage() {
                   expenses={expenses.data.items}
                   onEdit={(expense) => setDialog({ type: "expense", expense })}
                 />
-                <Pager page={page} totalPages={expenses.data.totalPages} onChange={setPage} />
+                <Pager page={expenses.data.page} totalPages={expenses.data.totalPages} onChange={setPage} />
               </>
             )}
           </Card>
@@ -107,6 +107,10 @@ function DebtsCard({ group, onSettle }: { group: GroupDetail; onSettle: (debt: D
     await api.post(`/api/groups/${group.id}/reminders`, { userId: person.id });
     setReminded(person.name);
   });
+  const settle = (debt: Debt) => {
+    remind.reset();
+    onSettle(debt);
+  };
 
   return (
     <Card title="Who owes whom">
@@ -126,7 +130,7 @@ function DebtsCard({ group, onSettle }: { group: GroupDetail; onSettle: (debt: D
                 <span className="font-semibold tabular-nums">{formatMoney(debt.amount, group.currency)}</span>
               </p>
               {debt.from.id === me.id && (
-                <Button small onClick={() => onSettle(debt)}>
+                <Button small onClick={() => settle(debt)}>
                   Settle up
                 </Button>
               )}
@@ -135,7 +139,7 @@ function DebtsCard({ group, onSettle }: { group: GroupDetail; onSettle: (debt: D
                   <Button small variant="quiet" disabled={remind.isPending} onClick={() => remind.mutate(debt.from)}>
                     Remind
                   </Button>
-                  <Button small variant="secondary" onClick={() => onSettle(debt)}>
+                  <Button small variant="secondary" onClick={() => settle(debt)}>
                     Mark as paid
                   </Button>
                 </span>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Button, Dialog, ErrorNote, Input, Select, fieldErrors } from "@/components/ui";
 import { api } from "@/lib/api";
-import { CURRENCIES, type GroupDetail, type ReceivedInvite } from "@/lib/types";
+import { CURRENCIES, type GroupDetail, type InviteResult, type ReceivedInvite } from "@/lib/types";
 import { useChange } from "@/lib/use-change";
 
 /** Creates a group, or edits the given one. */
@@ -78,7 +78,23 @@ export function GroupDialog({
 
 export function InviteDialog({ groupId, onClose }: { groupId: string; onClose: () => void }) {
   const [email, setEmail] = useState("");
-  const invite = useChange(() => api.post(`/api/groups/${groupId}/invites`, { email }), onClose);
+  const invite = useChange(
+    () => api.post<InviteResult>(`/api/groups/${groupId}/invites`, { email }),
+    (result) => result.emailSent && onClose(),
+  );
+  if (invite.data && !invite.data.emailSent) {
+    return (
+      <Dialog title="Invited, but not emailed" onClose={onClose}>
+        <p className="text-sm">
+          {invite.data.invite.email} can join by signing in or registering with this email, but we couldn’t email them
+          about it. Let them know yourself, or use “Resend email” in the members list later.
+        </p>
+        <div className="mt-4 flex justify-end">
+          <Button onClick={onClose}>OK</Button>
+        </div>
+      </Dialog>
+    );
+  }
   return (
     <Dialog title="Invite someone" onClose={onClose}>
       <form
@@ -91,7 +107,7 @@ export function InviteDialog({ groupId, onClose }: { groupId: string; onClose: (
         <Input
           label="Their email"
           type="email"
-          hint="They'll see the invite when they sign in, or register, with this email. No email is sent."
+          hint="We'll email them a link. They join by signing in or registering with this email."
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -100,7 +116,7 @@ export function InviteDialog({ groupId, onClose }: { groupId: string; onClose: (
         <ErrorNote error={invite.error} />
         <div className="flex justify-end">
           <Button type="submit" disabled={invite.isPending}>
-            Invite
+            {invite.isPending ? "Sending…" : "Send invite"}
           </Button>
         </div>
       </form>

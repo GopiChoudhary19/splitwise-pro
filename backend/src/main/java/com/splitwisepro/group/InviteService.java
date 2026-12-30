@@ -80,6 +80,16 @@ public class InviteService {
         invites.delete(invite);
     }
 
+    /** What the invite email needs to say. */
+    @Transactional(readOnly = true)
+    public InviteMailer.Invitation invitation(UUID groupId, UUID userId, UUID inviteId) {
+        ExpenseGroup group = access.read(groupId, userId).group();
+        GroupInvite invite = invites.findByIdAndGroupId(inviteId, groupId)
+                .filter(i -> i.getStatus() == GroupInvite.Status.PENDING)
+                .orElseThrow(InviteService::notFound);
+        return new InviteMailer.Invitation(invite.getEmail(), directory.nameOf(userId), group.getName());
+    }
+
     @Transactional(readOnly = true)
     public List<ReceivedInvite> pendingForUser(UUID userId) {
         String email = users.findById(userId).orElseThrow().getEmail();

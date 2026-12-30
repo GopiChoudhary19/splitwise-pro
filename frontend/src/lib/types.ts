@@ -26,6 +26,7 @@ export type GroupDetail = {
 };
 
 export type SentInvite = { id: string; email: string; createdAt: string };
+export type InviteResult = { invite: SentInvite; emailSent: boolean };
 export type ReceivedInvite = { id: string; groupId: string; groupName: string; invitedBy: string; createdAt: string };
 
 export const CATEGORIES = {

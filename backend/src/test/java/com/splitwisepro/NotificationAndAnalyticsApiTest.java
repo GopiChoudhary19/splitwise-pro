@@ -70,4 +70,22 @@ class NotificationAndAnalyticsApiTest extends ApiTest {
                 .andExpect(jsonPath("$.categories").isEmpty());
         get(ben, "/api/analytics?month=garbage").andExpect(status().isBadRequest());
     }
+
+    @Test
+    void reportShowsRenamedGroupsAndNewCurrenciesRightAway() throws Exception {
+        TestUser asha = register("Asha");
+        String groupId = createGroup(asha);
+        addExpense(asha, groupId, equalExpense("Dinner", "100", asha, asha));
+        String path = "/api/analytics?month=" + YearMonth.from(LocalDate.now());
+        get(asha, path).andExpect(jsonPath("$.groups[0].name").value("Goa Trip"));
+
+        put(asha, "/api/groups/" + groupId, """
+                {"name": "Kerala Trip"}""").andExpect(status().isOk());
+        post(asha, "/api/groups", """
+                {"name": "New York", "currency": "USD"}""").andExpect(status().isCreated());
+
+        get(asha, path)
+                .andExpect(jsonPath("$.groups[0].name").value("Kerala Trip"))
+                .andExpect(jsonPath("$.currencies.length()").value(2));
+    }
 }

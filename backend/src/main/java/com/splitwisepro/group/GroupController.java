@@ -19,8 +19,10 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.splitwisepro.common.CurrentUserId;
+import com.splitwisepro.group.GroupViews.EmailResult;
 import com.splitwisepro.group.GroupViews.GroupDetail;
 import com.splitwisepro.group.GroupViews.GroupListItem;
+import com.splitwisepro.group.GroupViews.InviteResult;
 import com.splitwisepro.group.GroupViews.ReceivedInvite;
 import com.splitwisepro.group.GroupViews.SentInvite;
 
@@ -45,10 +47,12 @@ public class GroupController {
 
     private final GroupService groups;
     private final InviteService invites;
+    private final InviteMailer mailer;
 
-    public GroupController(GroupService groups, InviteService invites) {
+    public GroupController(GroupService groups, InviteService invites, InviteMailer mailer) {
         this.groups = groups;
         this.invites = invites;
+        this.mailer = mailer;
     }
 
     @GetMapping("/api/groups")
@@ -88,9 +92,20 @@ public class GroupController {
 
     @PostMapping("/api/groups/{groupId}/invites")
     @ResponseStatus(HttpStatus.CREATED)
-    SentInvite invite(@CurrentUserId UUID userId, @PathVariable UUID groupId,
+    InviteResult invite(@CurrentUserId UUID userId, @PathVariable UUID groupId,
             @Valid @RequestBody InviteRequest request) {
-        return invites.invite(groupId, userId, request.email());
+        SentInvite invite = invites.invite(groupId, userId, request.email());
+        return new InviteResult(invite, email(userId, groupId, invite.id()));
+    }
+
+    @PostMapping("/api/groups/{groupId}/invites/{inviteId}/resend")
+    EmailResult resendInvite(@CurrentUserId UUID userId, @PathVariable UUID groupId, @PathVariable UUID inviteId) {
+        return new EmailResult(email(userId, groupId, inviteId));
+    }
+
+    /** Runs after the invite is saved, so a slow or broken mail server can't hold up or undo it. */
+    private boolean email(UUID userId, UUID groupId, UUID inviteId) {
+        return mailer.send(userId, invites.invitation(groupId, userId, inviteId));
     }
 
     @DeleteMapping("/api/groups/{groupId}/invites/{inviteId}")

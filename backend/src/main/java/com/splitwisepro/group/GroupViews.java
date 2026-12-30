@@ -30,6 +30,13 @@ public final class GroupViews {
     public record SentInvite(UUID id, String email, Instant createdAt) {
     }
 
+    /** The invite counts either way; emailSent tells whether the person also got an email about it. */
+    public record InviteResult(SentInvite invite, boolean emailSent) {
+    }
+
+    public record EmailResult(boolean emailSent) {
+    }
+
     public record ReceivedInvite(UUID id, UUID groupId, String groupName, String invitedBy, Instant createdAt) {
     }
 }
