@@ -5,7 +5,7 @@ spring:
     # Settings can also come from a .env file in the project folder (see .env.example).
     import: optional:file:../.env[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/splitwise}
+    url: ${DB_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:splitwise}}
     username: ${DB_USERNAME:splitwise}
     password: ${DB_PASSWORD:splitwise}
   data:
@@ -41,7 +41,8 @@ spring:
       enabled: true
 
 server:
-  port: ${SERVER_PORT:8080}
+  # Hosting services say which port to use through PORT.
+  port: ${PORT:8080}
   shutdown: graceful
 
 management:

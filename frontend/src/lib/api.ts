@@ -45,6 +45,23 @@ export function refreshSession(): Promise<Session | null> {
   return refreshing;
 }
 
+// Free hosting stops an unused server, and starting it again takes a while.
+const WAKE_UP_MS = 4 * 60_000;
+const RETRY_MS = 3_000;
+
+/** Like refreshSession, but keeps trying while the server is starting, until `stop` says it's no longer needed. */
+export async function waitForSession(stop: () => boolean): Promise<Session | null> {
+  const giveUpAt = Date.now() + WAKE_UP_MS;
+  for (;;) {
+    try {
+      return await refreshSession();
+    } catch (error) {
+      if (stop() || Date.now() >= giveUpAt) throw error;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+    }
+  }
+}
+
 async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const isAuthCall = path.startsWith("/api/auth/");
   let response: Response;
@@ -68,7 +85,13 @@ async function send<T>(method: string, path: string, body?: unknown): Promise<T>
       problem?.errors,
     );
   }
-  return (response.status === 204 ? undefined : await response.json()) as T;
+  if (response.status === 204) return undefined as T;
+  try {
+    return (await response.json()) as T;
+  } catch {
+    // For example a host's "service is starting" page.
+    throw new ApiError(0, "The server isn't ready yet. Try again in a moment.");
+  }
 }
 
 async function request<T>(method: string, path: string, body?: unknown): Promise<T> {

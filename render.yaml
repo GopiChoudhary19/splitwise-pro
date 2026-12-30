@@ -1,0 +1,77 @@
+# Hosting setup for Render (https://render.com). See "Put it online" in README.md.
+# Everything here uses the free plan. No passwords belong in this file: it is public.
+
+databases:
+  - name: splitwise-pro-db
+    plan: free # Stops after 30 days; Render deletes it 14 days later unless you upgrade
+    region: singapore
+    postgresMajorVersion: "17"
+    databaseName: splitwise
+    user: splitwise
+    ipAllowList: [] # Not reachable from the internet
+
+services:
+  - type: keyvalue # Redis
+    name: splitwise-pro-redis
+    plan: free
+    region: singapore
+    maxmemoryPolicy: volatile-ttl # When full, drops cached reports before sign-ins
+    ipAllowList: []
+
+  - type: web
+    name: splitwise-pro-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: DB_HOST
+        fromDatabase: { name: splitwise-pro-db, property: host }
+      - key: DB_PORT
+        fromDatabase: { name: splitwise-pro-db, property: port }
+      - key: DB_NAME
+        fromDatabase: { name: splitwise-pro-db, property: database }
+      - key: DB_USERNAME
+        fromDatabase: { name: splitwise-pro-db, property: user }
+      - key: DB_PASSWORD
+        fromDatabase: { name: splitwise-pro-db, property: password }
+      - key: REDIS_HOST
+        fromService: { type: keyvalue, name: splitwise-pro-redis, property: host }
+      - key: REDIS_PORT
+        fromService: { type: keyvalue, name: splitwise-pro-redis, property: port }
+      - key: JWT_SECRET
+        generateValue: true
+      - key: COOKIE_SECURE
+        value: "true"
+      # Free services can't use the usual mail ports (25, 465, 587), so Gmail doesn't work here. Brevo also accepts 2525.
+      - key: MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "2525"
+      - key: MAIL_STARTTLS
+        value: "true"
+      # Render asks for these when you set the project up.
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: APP_URL
+        sync: false
+
+  - type: web
+    name: splitwise-pro
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /login
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: BACKEND_URL # Read while building
+        fromService: { type: web, name: splitwise-pro-api, envVarKey: RENDER_EXTERNAL_URL }

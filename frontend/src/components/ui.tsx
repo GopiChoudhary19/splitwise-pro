@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 
@@ -163,6 +163,20 @@ export function Loading() {
       <div className="h-5 w-full animate-pulse rounded bg-line" />
       <div className="h-5 w-1/2 animate-pulse rounded bg-line" />
     </div>
+  );
+}
+
+/** Explains a long wait for the server, once it has lasted a few seconds. */
+export function WakingUp() {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), 4_000);
+    return () => clearTimeout(timer);
+  }, []);
+  return (
+    <p role="status" className="mt-6 text-sm text-muted">
+      {slow && "The server is waking up. This can take a few minutes."}
+    </p>
   );
 }
 

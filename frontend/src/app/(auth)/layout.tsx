@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
+import { WakingUp } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center px-4 py-10">
       <p className="mb-6 text-sm font-semibold text-accent">SplitWise Pro</p>
       {children}
+      {state.status === "loading" && <WakingUp />}
     </main>
   );
 }

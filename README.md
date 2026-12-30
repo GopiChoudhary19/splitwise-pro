@@ -29,6 +29,43 @@ To send real emails, copy `.env.example` to `.env`, fill in your mail account an
 
 The link in an email points to `APP_URL`. While that is `localhost`, it only opens on your own computer.
 
+## Put it online
+
+[render.yaml](render.yaml) describes the whole setup for [Render](https://render.com): website, API, PostgreSQL and Redis,
+all on the free plan. The code must be on GitHub first.
+
+1. **Email (optional):** create a free [Brevo](https://www.brevo.com) account, add your email address as a sender and
+   confirm it, then create an SMTP key under *SMTP & API*. Without this the app works, but invites aren't emailed.
+2. **Render:** create an account at [render.com](https://render.com) by signing in with GitHub.
+3. Choose **New > Blueprint** and select this repository. Render asks for four values:
+
+   | Value | Enter |
+   |---|---|
+   | `APP_URL` | `https://splitwise-pro.onrender.com` (checked in step 5) |
+   | `MAIL_USERNAME` | The SMTP login shown by Brevo |
+   | `MAIL_PASSWORD` | The SMTP key from Brevo |
+   | `MAIL_FROM` | The sender address you confirmed in Brevo |
+
+   Without Brevo, enter `none` for the three mail values.
+4. Choose **Deploy Blueprint** and wait until everything is marked as live. The first time takes several minutes.
+5. Open the **splitwise-pro** service. Its public address is at the top. If it isn't the `APP_URL` you entered, correct
+   `APP_URL` under **splitwise-pro-api > Environment** and save.
+
+If the site stays on "The server is waking up" for more than five minutes, check that `BACKEND_URL` under
+**splitwise-pro > Environment** is the public address of **splitwise-pro-api**, then deploy **splitwise-pro** again.
+
+From then on, every push to `main` updates the site.
+
+Limits of the free plan ([details](https://render.com/docs/free)):
+
+- **The database stops after 30 days** and is deleted 14 days later, with all its data, unless you move it to a paid plan.
+  There are no backups.
+- Website and API go to sleep after 15 minutes without visitors. The next visit takes about three
+  minutes to load, and the first few clicks after that are slow.
+- Weekly reminders are only sent if the API happens to be awake at that time.
+- When Redis restarts, everyone has to sign in again.
+- Gmail can't be used for sending, because Render blocks its ports. That's why the setup uses Brevo.
+
 ## Tests
 
 Docker must be running: the API tests start their own PostgreSQL and Redis containers.
@@ -67,7 +104,9 @@ Set these as environment variables, or in `.env`. The defaults are for local dev
 |---|---|---|
 | `JWT_SECRET` | API | Random on each start. **Set it in production**, at least 32 characters |
 | `COOKIE_SECURE` | API | `false`. **Set to `true` when served over HTTPS** |
-| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | API | Local database, `splitwise` / `splitwise` |
+| `PORT` | API, website | `8080`, `3000` |
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USERNAME`, `DB_PASSWORD` | API | Local database, all named `splitwise` |
+| `DB_URL` | API, instead of the first three | A JDBC address, such as `jdbc:postgresql://host:5432/name` |
 | `REDIS_HOST`, `REDIS_PORT` | API | `localhost`, `6379` |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | API | Local test mailbox |
 | `MAIL_STARTTLS` | API | `false`. Set to `true` for a real mail server |

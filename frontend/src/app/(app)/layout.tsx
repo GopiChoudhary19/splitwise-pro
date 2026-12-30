@@ -4,7 +4,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect } from "react";
-import { Button, ErrorNote, Loading } from "@/components/ui";
+import { Button, ErrorNote, Loading, WakingUp } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth, useMe } from "@/lib/auth";
 import type { Inbox } from "@/lib/types";
@@ -35,6 +35,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     return (
       <main className="mx-auto max-w-md px-4 py-20">
         <Loading />
+        <WakingUp />
       </main>
     );
   }

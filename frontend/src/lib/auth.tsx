@@ -1,8 +1,8 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { api, refreshSession, setSession, setSessionReplacedHandler, type Session } from "./api";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { api, setSession, setSessionReplacedHandler, waitForSession, type Session } from "./api";
 import type { Me } from "./types";
 
 type AuthState =
@@ -24,10 +24,12 @@ const AuthContext = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
   const [state, setState] = useState<AuthState>({ status: "loading" });
+  const starts = useRef(0);
 
   /** Switches to this session, or to signed out, and forgets everything loaded for the previous user. */
   const start = useCallback(
     (session: Session | null) => {
+      starts.current++;
       setSession(session);
       queryClient.clear();
       setState(session ? { status: "signedIn", user: session.user } : { status: "signedOut" });
@@ -36,7 +38,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const restore = useCallback(() => {
-    refreshSession().then(start, () => setState({ status: "unreachable" }));
+    // Someone may sign in through the form while this is still waiting for the server. That session then wins.
+    const before = starts.current;
+    const overtaken = () => starts.current !== before;
+    waitForSession(overtaken).then(
+      (session) => {
+        if (!overtaken()) start(session);
+      },
+      () => {
+        if (!overtaken()) setState({ status: "unreachable" });
+      },
+    );
   }, [start]);
 
   useEffect(() => {
